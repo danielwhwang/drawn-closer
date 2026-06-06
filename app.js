@@ -62,7 +62,7 @@ function render() {
 }
 
 function homeScreen() {
-  return `<section class="screen">
+  return `<section class="screen home-screen">
     <div class="topbar"><span class="brand-mark">closer</span><button class="icon-btn" data-go="settings" aria-label="Settings">⚙</button></div>
     <div><p class="eyebrow">A question can change the evening</p><h1>What might you discover tonight?</h1><p class="lede">A cozy deck for stories, laughter, and the things worth asking.</p></div>
     <div class="hero-deck" aria-hidden="true"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"><div class="heart-art"></div><span class="spark one">✦</span><span class="spark two">✧</span></div></div>
@@ -76,7 +76,7 @@ function setupScreen() {
     ["shuffle","⤨","Shuffle everything","A surprise from your chosen categories"],
     ["light","☼","Keep it light","Playful questions and easy stories"]
   ];
-  return `<section class="screen">
+  return `<section class="screen setup-screen">
     ${header("Set the mood")}
     <div><p class="eyebrow">New date</p><h2>How should the cards flow?</h2></div>
     <div class="mode-list">${modes.map(([id,icon,title,desc]) => `<button class="mode-card ${state.mode===id?"selected":""}" data-mode="${id}"><span class="mode-icon">${icon}</span><span><span class="mode-title">${title}</span><span class="mode-desc">${desc}</span></span><span class="check">✓</span></button>`).join("")}</div>

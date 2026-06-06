@@ -1,4 +1,4 @@
-const CACHE = "closer-v3";
+const CACHE = "closer-v4";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./prompts.js", "./icon.svg", "./manifest.webmanifest"];
 
 self.addEventListener("install", event => {
