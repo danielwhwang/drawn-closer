@@ -1,6 +1,6 @@
 {
-  "name": "Drawn Closer",
-  "short_name": "Drawn Closer",
+  "name": "closer",
+  "short_name": "closer",
   "description": "A cozy deck of questions for better dates.",
   "start_url": "./",
   "display": "standalone",

@@ -322,6 +322,10 @@ p { color: var(--muted); line-height: 1.55; }
   box-shadow: var(--shadow);
   color: var(--card-ink);
   transform-style: preserve-3d;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
   cursor: pointer;
 }
 
@@ -331,7 +335,7 @@ p { color: var(--muted); line-height: 1.55; }
 }
 .question-card.card-in {
   pointer-events: none;
-  animation: card-in .52s cubic-bezier(.18,.9,.28,1.08) both;
+  animation: card-in .52s cubic-bezier(.18,.9,.28,1) both;
 }
 .question-card.waiting { animation: breathe 3s ease-in-out infinite; }
 
@@ -367,6 +371,9 @@ p { color: var(--muted); line-height: 1.55; }
   height: 180px;
   border-radius: 50%;
   opacity: .18;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform;
   animation: motif 6s ease-in-out infinite;
 }
 .motif::before, .motif::after { content: ""; position: absolute; }

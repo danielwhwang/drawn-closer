@@ -28,8 +28,7 @@ let state = {
   current: null,
   drawn: [],
   level: 1,
-  drawing: false,
-  cardPhase: ""
+  drawing: false
 };
 
 function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
@@ -64,7 +63,7 @@ function render() {
 
 function homeScreen() {
   return `<section class="screen">
-    <div class="topbar"><span class="brand-mark">Drawn Closer</span><button class="icon-btn" data-go="settings" aria-label="Settings">⚙</button></div>
+    <div class="topbar"><span class="brand-mark">closer</span><button class="icon-btn" data-go="settings" aria-label="Settings">⚙</button></div>
     <div><p class="eyebrow">A question can change the evening</p><h1>What might you discover tonight?</h1><p class="lede">A cozy deck for stories, laughter, and the things worth asking.</p></div>
     <div class="hero-deck" aria-hidden="true"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"><div class="heart-art"></div><span class="spark one">✦</span><span class="spark two">✧</span></div></div>
     <div class="home-actions"><button class="primary-btn" data-go="setup">Start a date</button><button class="secondary-btn" data-go="saved">Saved cards · ${settings.saved.length}</button><p class="helper">Private, offline, and no answers are recorded.</p></div>
@@ -91,23 +90,27 @@ function gameScreen() {
   const p = state.current;
   const waiting = !p;
   return `<section class="screen game-screen">
-    <div class="topbar"><button class="icon-btn" data-end aria-label="End date">×</button><div class="game-meta"><span class="level-pill">${state.mode === "guided" ? `Level ${state.level}` : state.mode === "light" ? "Keeping it light" : "Shuffled"}</span><span>${state.drawn.length} drawn</span></div><button class="icon-btn" data-go="settings" aria-label="Settings">⚙</button></div>
+    <div class="topbar"><button class="icon-btn" data-end aria-label="End date">×</button><div class="game-meta"><span class="level-pill" data-level>${gameLevelLabel()}</span><span data-count>${state.drawn.length} drawn</span></div><button class="icon-btn" data-go="settings" aria-label="Settings">⚙</button></div>
     <div class="deck-stage">
       <div class="card-shadow"></div>
-      <article class="question-card ${state.cardPhase || (waiting ? "waiting" : "")}" data-draw>
+      <article class="question-card ${waiting ? "waiting" : ""}" data-draw>
         ${waiting ? `<div class="tap-hint"><div class="tap-hint-inner"><span class="tap-icon">✦</span>Tap the deck<br><small style="color:#846c86;font-weight:600">to reveal a question</small></div></div>` : ""}
-        <div class="card-top"><span>${p ? CATEGORIES[p.category][0] : "Drawn Closer"}</span><span>${p ? CATEGORIES[p.category][1] : "✦"}</span></div>
-        <div class="motif ${p?.category || "romance"}"></div>
-        <div class="question">${p ? escapeHtml(p.text) : ""}</div>
-        <div class="card-foot">${p ? "Take your time" : "Tap when you're ready"}</div>
+        <div class="card-top"><span data-card-category>${p ? CATEGORIES[p.category][0] : "closer"}</span><span data-card-icon>${p ? CATEGORIES[p.category][1] : "✦"}</span></div>
+        <div class="motif ${p?.category || "romance"}" data-card-motif></div>
+        <div class="question" data-card-question>${p ? escapeHtml(p.text) : ""}</div>
+        <div class="card-foot" data-card-foot>${p ? "Take your time" : "Tap when you're ready"}</div>
       </article>
     </div>
     <div class="game-actions">
-      <button class="action-btn" data-skip ${waiting?"disabled":""}>Skip</button>
-      <button class="action-btn ${p && settings.saved.includes(p.id)?"saved":""}" data-save ${waiting?"disabled":""}>${p && settings.saved.includes(p.id)?"Saved":"Save"}</button>
+      <button class="action-btn" data-skip ${waiting || state.drawing ? "disabled" : ""}>Skip</button>
+      <button class="action-btn ${p && settings.saved.includes(p.id)?"saved":""}" data-save ${waiting || state.drawing ? "disabled" : ""}>${p && settings.saved.includes(p.id)?"Saved":"Save"}</button>
       <button class="action-btn main" data-draw>${waiting?"Draw":"Next card"}</button>
     </div>
   </section>`;
+}
+
+function gameLevelLabel() {
+  return state.mode === "guided" ? `Level ${state.level}` : state.mode === "light" ? "Keeping it light" : "Shuffled";
 }
 
 function settingsScreen() {
@@ -200,7 +203,57 @@ function eligiblePrompts() {
   return unseen.length ? unseen : pool;
 }
 
-function drawCard() {
+function updateGameDom() {
+  const p = state.current;
+  const waiting = !p;
+  const card = document.querySelector(".question-card");
+  if (!card) return;
+
+  card.querySelector(".tap-hint")?.remove();
+  card.querySelector("[data-card-category]").textContent = p ? CATEGORIES[p.category][0] : "closer";
+  card.querySelector("[data-card-icon]").textContent = p ? CATEGORIES[p.category][1] : "✦";
+  card.querySelector("[data-card-question]").textContent = p?.text || "";
+  card.querySelector("[data-card-foot]").textContent = p ? "Take your time" : "Tap when you're ready";
+  card.querySelector("[data-card-motif]").className = `motif ${p?.category || "romance"}`;
+  document.querySelector("[data-level]").textContent = gameLevelLabel();
+  document.querySelector("[data-count]").textContent = `${state.drawn.length} drawn`;
+
+  const skip = document.querySelector("[data-skip]");
+  const saveButton = document.querySelector("[data-save]");
+  const drawButtons = document.querySelectorAll("[data-draw]");
+  skip.disabled = waiting || state.drawing;
+  saveButton.disabled = waiting || state.drawing;
+  saveButton.textContent = p && settings.saved.includes(p.id) ? "Saved" : "Save";
+  saveButton.classList.toggle("saved", Boolean(p && settings.saved.includes(p.id)));
+  drawButtons.forEach(button => {
+    button.disabled = state.drawing;
+    if (button.classList.contains("main")) button.textContent = waiting ? "Draw" : "Next card";
+  });
+}
+
+function playCardAnimation(card, className) {
+  return new Promise(resolve => {
+    let completed = false;
+    const finish = () => {
+      if (completed) return;
+      completed = true;
+      card.removeEventListener("animationend", onAnimationEnd);
+      card.classList.remove(className);
+      resolve();
+    };
+    const onAnimationEnd = event => {
+      if (event.target === card) finish();
+    };
+
+    card.classList.remove("waiting", "card-out", "card-in");
+    void card.offsetWidth;
+    card.addEventListener("animationend", onAnimationEnd);
+    card.classList.add(className);
+    setTimeout(finish, className === "card-out" ? 500 : 750);
+  });
+}
+
+async function drawCard() {
   if (state.drawing) return;
   const pool = eligiblePrompts();
   if (!pool.length) {
@@ -211,6 +264,8 @@ function drawCard() {
     return drawCard();
   }
   const next = pool[Math.floor(Math.random() * pool.length)];
+  const card = document.querySelector(".question-card");
+  const hadCurrentCard = Boolean(state.current);
   const finishDraw = () => {
     state.current = next;
     state.drawn.push(next.id);
@@ -219,34 +274,25 @@ function drawCard() {
     persist();
   };
 
-  if (settings.reduceMotion || !state.current) {
-    state.drawing = true;
+  state.drawing = true;
+  updateGameDom();
+
+  if (settings.reduceMotion || !card) {
     finishDraw();
-    state.cardPhase = settings.reduceMotion ? "" : "card-in";
-    render();
-    setTimeout(() => {
-      state.cardPhase = "";
-      state.drawing = false;
-      render();
-    }, settings.reduceMotion ? 80 : 520);
+    state.drawing = false;
+    updateGameDom();
     return;
   }
 
-  state.drawing = true;
-  state.cardPhase = "card-out";
-  render();
-
-  setTimeout(() => {
+  try {
+    if (hadCurrentCard) await playCardAnimation(card, "card-out");
     finishDraw();
-    state.cardPhase = "card-in";
-    render();
-  }, 280);
-
-  setTimeout(() => {
-    state.cardPhase = "";
+    updateGameDom();
+    await playCardAnimation(card, "card-in");
+  } finally {
     state.drawing = false;
-    render();
-  }, 800);
+    updateGameDom();
+  }
 }
 
 function toggleSave() {
@@ -260,7 +306,8 @@ function toggleSave() {
     showToast("Card saved");
   }
   persist();
-  render();
+  if (state.screen === "game") updateGameDom();
+  else render();
 }
 
 function endDate() {

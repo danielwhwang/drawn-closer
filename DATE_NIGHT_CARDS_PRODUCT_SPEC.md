@@ -1,6 +1,6 @@
 # Date Night Cards
 
-Working title: **Drawn Closer**
+Product name: **closer**
 
 ## Product Vision
 
@@ -263,10 +263,9 @@ Target total draw animation: approximately 0.8 seconds.
 
 ## Open Decisions Before Building
 
-1. Final product name: `Drawn Closer`, `Between Us`, or another name
-2. Whether saved cards should persist after a date
-3. Whether custom questions need bulk import in the first version
-4. Preferred visual mood:
+1. Whether saved cards should persist after a date
+2. Whether custom questions need bulk import in the first version
+3. Preferred visual mood:
    - Cozy night: plum, candlelight, soft gold
    - Playful modern: coral, lavender, graphic shapes
    - Minimal romantic: cream, burgundy, botanical line art

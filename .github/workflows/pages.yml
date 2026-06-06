@@ -1,4 +1,4 @@
-name: Deploy Drawn Closer
+name: Deploy closer
 
 on:
   push:
